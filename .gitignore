@@ -1,0 +1,19 @@
+# Python
+venv/
+__pycache__/
+*.py[cod]
+
+# Credentials and environment variables
+.env
+.env.*
+!.env.example
+*service-account*.json
+
+# Frontend dependencies and build
+frontend/node_modules/
+frontend/dist/
+
+# Generated audio and test files
+backend/generated_audio/
+test.mp3
+large_text.jsongit init
