@@ -85,6 +85,7 @@ text-to-speech-application/
 │   ├── package-lock.json
 │   └── vite.config.js
 │
+├── ui_screenshots/
 ├── Text To Speech.postman_collection.json
 ├── Text_to_Speech_Project_Presentation.pptx
 ├── API_DOCUMENTATION.md
