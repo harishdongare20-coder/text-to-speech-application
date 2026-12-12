@@ -2,6 +2,11 @@
 import { useState, useEffect } from 'react'
 import './App.css'
 
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL ||
+  'http://127.0.0.1:5000'
+).replace(/\/$/, '')
+
 function App() {
   const [text, setText] = useState('')
   const [language, setLanguage] = useState('en-US')
@@ -19,7 +24,6 @@ function App() {
     ? text.trim().split(/\s+/).length
     : 0
 
-  // Safely read the server response
   const getResponseData = async (response) => {
     const contentType = response.headers.get('content-type') || ''
 
@@ -34,7 +38,6 @@ function App() {
     return await response.json()
   }
 
-  // User-friendly error messages
   const getFriendlyError = (err) => {
     if (err instanceof TypeError) {
       return 'Unable to connect to the server. Please check your connection and try again.'
@@ -43,7 +46,7 @@ function App() {
     return err.message || 'Something went wrong. Please try again.'
   }
 
-  // Fetch available voices when language changes
+  // Fetch voices from the deployed backend
   useEffect(() => {
     const fetchVoices = async () => {
       setLoadingVoices(true)
@@ -54,7 +57,7 @@ function App() {
 
       try {
         const response = await fetch(
-          `/api/voices?language=${encodeURIComponent(language)}`
+          `${API_BASE_URL}/api/voices?language=${encodeURIComponent(language)}`
         )
 
         const data = await getResponseData(response)
@@ -78,7 +81,7 @@ function App() {
     fetchVoices()
   }, [language])
 
-  // Generate speech using Flask API
+  // Generate speech through the deployed backend
   const handleGenerate = async () => {
     setError('')
     setAudioUrl('')
@@ -96,15 +99,15 @@ function App() {
     setGenerating(true)
 
     try {
-      const response = await fetch('/api/tts', {
+      const response = await fetch(`${API_BASE_URL}/api/tts`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          text: text,
-          language: language,
-          voice: voice,
+          text,
+          language,
+          voice,
         }),
       })
 
@@ -114,7 +117,12 @@ function App() {
         throw new Error(data.error || 'Speech generation failed.')
       }
 
-      setAudioUrl(data.audio_url)
+      const absoluteAudioUrl = new URL(
+        data.audio_url,
+        `${API_BASE_URL}/`
+      ).href
+
+      setAudioUrl(absoluteAudioUrl)
     } catch (err) {
       setError(getFriendlyError(err))
     } finally {
@@ -122,7 +130,6 @@ function App() {
     }
   }
 
-  // Clear text and generated audio
   const handleClear = () => {
     setText('')
     setAudioUrl('')
@@ -141,7 +148,6 @@ function App() {
           Convert your text into natural-sounding speech.
         </p>
 
-        {/* Text Input */}
         <div className="bg-slate-900 p-6 rounded-2xl">
           <label className="block text-lg font-semibold mb-3">
             Enter Your Text
@@ -179,7 +185,6 @@ function App() {
           </button>
         </div>
 
-        {/* Language Selection */}
         <div className="bg-slate-900 p-6 rounded-2xl mt-6">
           <label className="block text-lg font-semibold mb-3">
             Select Language
@@ -196,7 +201,6 @@ function App() {
           </select>
         </div>
 
-        {/* Voice Selection */}
         <div className="bg-slate-900 p-6 rounded-2xl mt-6">
           <label className="block text-lg font-semibold mb-3">
             Select Voice
@@ -239,7 +243,6 @@ function App() {
           )}
         </div>
 
-        {/* Generate Speech */}
         <button
           onClick={handleGenerate}
           disabled={generating || loadingVoices || !voice}
@@ -254,7 +257,6 @@ function App() {
           </p>
         )}
 
-        {/* Generated Audio */}
         {audioUrl && (
           <div className="bg-slate-900 p-6 rounded-2xl mt-6">
             <h2 className="text-lg font-semibold mb-3">
