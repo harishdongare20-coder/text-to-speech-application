@@ -4,7 +4,10 @@
 
 **Deployed backend (Google Cloud Run):**
 
-`https://text-to-speech-backend-142673402785.asia-south1.run.app`
+- **Backend base URL (for API requests):** `https://text-to-speech-backend-142673402785.asia-south1.run.app`
+- **Click to verify the backend is running:** [Backend health check](https://text-to-speech-backend-142673402785.asia-south1.run.app/api/health)
+
+The base URL by itself is not a webpage and returns `404 Not Found` because the API does not define a root (`/`) route. Use the health-check link above in a browser, or append an API endpoint when making requests.
 
 **Local development (when running Flask locally):**
 
