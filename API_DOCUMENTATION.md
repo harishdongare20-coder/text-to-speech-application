@@ -1,14 +1,34 @@
 # API Documentation
 
-Base URL (local): `http://127.0.0.1:5000`
+## Base URL
+
+**Deployed backend (Google Cloud Run):**
+
+`https://text-to-speech-backend-142673402785.asia-south1.run.app`
+
+**Local development (when running Flask locally):**
+
+`http://127.0.0.1:5000`
+
+Use the deployed base URL when testing the live application. Append the endpoint path shown in each section below.
 
 All request and response bodies use JSON unless otherwise noted.
 
+---
+
 ## 1. Health Check
 
-**Endpoint:** `GET /api/health`
+**Method:** `GET`
+
+**Endpoint:** `/api/health`
 
 Checks whether the Flask API is running.
+
+### Example request
+
+```http
+GET https://text-to-speech-backend-142673402785.asia-south1.run.app/api/health
+```
 
 ### Successful response — `200 OK`
 
@@ -19,27 +39,31 @@ Checks whether the Flask API is running.
 }
 ```
 
+---
+
 ## 2. Get Available Voices
 
-**Endpoint:** `GET /api/voices`
+**Method:** `GET`
 
-Returns voices supported by Google Cloud Text-to-Speech.
+**Endpoint:** `/api/voices`
 
-### Optional query parameter
+Returns the available Google Cloud Text-to-Speech voices. The results can optionally be filtered by language.
 
-| Parameter | Type | Description |
-|---|---|---|
-| `language` | string | Language code used to filter voices, for example `en-US`. If omitted, the service returns voices across languages. |
+### Query parameters
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `language` | string | No | Language code used to filter voices, for example `en-US`, `hi-IN`, or `mr-IN`. If omitted, voices across languages are returned. |
 
 ### Example request
 
 ```http
-GET /api/voices?language=en-US
+GET https://text-to-speech-backend-142673402785.asia-south1.run.app/api/voices?language=en-US
 ```
 
 ### Successful response — `200 OK`
 
-The `voices` array contains the available voice details.
+The voice list is dynamic. The following is an illustrative response:
 
 ```json
 {
@@ -55,16 +79,20 @@ The `voices` array contains the available voice details.
 }
 ```
 
-The example voice is illustrative; the actual list depends on the voices returned by Google Cloud.
-
 ### Error responses
 
-- `503 Service Unavailable` — Google Cloud Text-to-Speech could not be reached.
-- `500 Internal Server Error` — An unexpected server error occurred.
+| Status | Condition |
+|---|---|
+| `503 Service Unavailable` | Google Cloud Text-to-Speech could not be reached while fetching voices. |
+| `500 Internal Server Error` | An unexpected server error occurred. |
+
+---
 
 ## 3. Generate Speech
 
-**Endpoint:** `POST /api/tts`
+**Method:** `POST`
+
+**Endpoint:** `/api/tts`
 
 Converts the submitted text into an MP3 audio file.
 
@@ -85,7 +113,7 @@ Content-Type: application/json
 ### Example request
 
 ```http
-POST /api/tts
+POST https://text-to-speech-backend-142673402785.asia-south1.run.app/api/tts
 Content-Type: application/json
 ```
 
@@ -106,19 +134,28 @@ Content-Type: application/json
 }
 ```
 
-The returned `audio_url` is a relative path. Combine it with the backend base URL to access the audio file.
+The returned `audio_url` is a relative path. To retrieve the audio, append it to the backend base URL.
+
+For example:
+
+```text
+https://text-to-speech-backend-142673402785.asia-south1.run.app/audio/generated-file-uuid.mp3
+```
 
 ### Validation and error responses
 
 | Status | Condition |
 |---|---|
-| `400 Bad Request` | Request is not JSON or contains invalid JSON. |
+| `400 Bad Request` | Content-Type is not `application/json`. |
+| `400 Bad Request` | Request contains invalid JSON or is not a JSON object. |
 | `400 Bad Request` | Text is not a string or is empty. |
-| `400 Bad Request` | Language is invalid or unsupported. |
-| `400 Bad Request` | Voice is missing or is not available for the selected language. |
+| `400 Bad Request` | Language is invalid or empty. |
+| `400 Bad Request` | Voice is missing or invalid. |
 | `400 Bad Request` | Text exceeds the 5,000-byte UTF-8 limit. |
+| `400 Bad Request` | No voices are available for the requested language. |
+| `400 Bad Request` | Selected voice is not available for the selected language. |
 | `503 Service Unavailable` | Google Cloud Text-to-Speech API call failed. |
-| `500 Internal Server Error` | An unexpected server error occurred. |
+| `500 Internal Server Error` | An unexpected backend error occurred. |
 
 Example validation error:
 
@@ -129,29 +166,50 @@ Example validation error:
 }
 ```
 
+---
+
 ## 4. Retrieve Generated Audio
 
-**Endpoint:** `GET /audio/{filename}`
+**Method:** `GET`
+
+**Endpoint:** `/audio/{filename}`
 
 Returns the generated MP3 file.
 
 ### Example request
 
 ```http
-GET /audio/generated-file-uuid.mp3
+GET https://text-to-speech-backend-142673402785.asia-south1.run.app/audio/generated-file-uuid.mp3
 ```
+
+Use the exact filename from the `audio_url` returned by the Generate Speech endpoint.
 
 ### Successful response
 
-- Status: `200 OK`
-- Content type: `audio/mpeg`
-- Body: MP3 audio data
+- **Status:** `200 OK`
+- **Content-Type:** `audio/mpeg`
+- **Response body:** MP3 audio data
 
-Use the exact filename returned by the Generate Speech endpoint.
+---
 
-## Notes
+## Testing with Postman
 
-- The backend validates the selected voice against the voices available for the requested language.
+1. Open Postman and import the `Text To Speech.postman_collection.json` file from this repository.
+2. For live testing, use the deployed backend base URL shown at the beginning of this document.
+3. Run the Health Check request.
+4. Run Get Available Voices with a language query parameter such as `en-US`.
+5. Run Generate Speech with a valid text, language code, and voice name.
+6. Copy the returned `audio_url` and use the Retrieve Generated Audio endpoint to access the MP3.
+
+For local testing, use `http://127.0.0.1:5000` as the base URL only when the Flask backend is running locally.
+
+---
+
+## Implementation Notes
+
+- The backend validates the selected voice against the voices returned for the requested language.
 - The text limit is measured in UTF-8 bytes, not characters.
+- The frontend currently limits input to 500 characters; the backend independently enforces a 5,000-byte limit.
 - Generated audio files are written to the backend's `generated_audio` directory.
-- The API uses Google Cloud Application Default Credentials for authentication. Configure credentials securely in the deployment environment; do not commit credential files or secrets to the repository.
+- The API uses Google Cloud Application Default Credentials. Credentials are configured for the deployed backend and must not be committed to the repository.
+- The backend is an API service. Its root URL (`/`) does not provide a homepage; use `/api/health` to check service status.
