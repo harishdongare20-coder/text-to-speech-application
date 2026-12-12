@@ -6,9 +6,11 @@ Users can enter text, select a language and voice, generate speech, listen to th
 
 ## Live Application
 
-- **Frontend:** https://text-to-speech-application-8cb5.onrender.com
-- **Backend API:** https://text-to-speech-backend-142673402785.asia-south1.run.app
-- **Backend health check:** https://text-to-speech-backend-142673402785.asia-south1.run.app/api/health
+- **Frontend application:** [Open Text-to-Speech Application](https://text-to-speech-application-8cb5.onrender.com)
+- **Backend API base URL:** `https://text-to-speech-backend-142673402785.asia-south1.run.app`
+- **Backend health check:** [Check API status](https://text-to-speech-backend-142673402785.asia-south1.run.app/api/health)
+
+Note: The backend base URL is an API service, not a web page. Opening the base URL by itself may return a 404 response because the application does not define a homepage route. Use the health-check link above to verify that the backend is running.
 
 ## Features
 
