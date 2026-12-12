@@ -15,6 +15,7 @@ function App() {
   const [loadingVoices, setLoadingVoices] = useState(false)
   const [voiceError, setVoiceError] = useState('')
   const [generating, setGenerating] = useState(false)
+  const [downloading, setDownloading] = useState(false)
   const [audioUrl, setAudioUrl] = useState('')
   const [error, setError] = useState('')
 
@@ -127,6 +128,41 @@ function App() {
       setError(getFriendlyError(err))
     } finally {
       setGenerating(false)
+    }
+  }
+
+  // Download generated audio directly as an MP3 file
+  const handleDownload = async () => {
+    if (!audioUrl) return
+
+    setError('')
+    setDownloading(true)
+
+    try {
+      const response = await fetch(audioUrl)
+
+      if (!response.ok) {
+        throw new Error('Unable to download audio. Please try again.')
+      }
+
+      const audioBlob = await response.blob()
+      const downloadUrl = window.URL.createObjectURL(audioBlob)
+
+      const link = document.createElement('a')
+      link.href = downloadUrl
+      link.download = 'generated-speech.mp3'
+
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+
+      window.setTimeout(() => {
+        window.URL.revokeObjectURL(downloadUrl)
+      }, 1000)
+    } catch (err) {
+      setError(getFriendlyError(err))
+    } finally {
+      setDownloading(false)
     }
   }
 
@@ -269,13 +305,13 @@ function App() {
               src={audioUrl}
             />
 
-            <a
-              href={audioUrl}
-              download="generated-speech.mp3"
-              className="block text-center mt-4 bg-green-600 hover:bg-green-700 py-3 rounded-xl font-semibold"
+            <button
+              onClick={handleDownload}
+              disabled={downloading}
+              className="block w-full text-center mt-4 bg-green-600 hover:bg-green-700 disabled:opacity-50 py-3 rounded-xl font-semibold"
             >
-              Download Audio
-            </a>
+              {downloading ? 'Downloading...' : 'Download Audio'}
+            </button>
           </div>
         )}
 
